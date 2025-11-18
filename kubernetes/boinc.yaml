@@ -1,0 +1,111 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: boinc-0
+  namespace: boinc
+spec:
+  type: LoadBalancer
+  selector:
+    statefulset.kubernetes.io/pod-name: boinc-0
+  ports:
+  - protocol: TCP
+    port: 31416
+    targetPort: 31416
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: boinc-1
+  namespace: boinc
+spec:
+  type: LoadBalancer
+  selector:
+    statefulset.kubernetes.io/pod-name: boinc-1
+  ports:
+  - protocol: TCP
+    port: 31416
+    targetPort: 31416
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: boinc-2
+  namespace: boinc
+spec:
+  type: LoadBalancer
+  selector:
+    statefulset.kubernetes.io/pod-name: boinc-2
+  ports:
+  - protocol: TCP
+    port: 31416
+    targetPort: 31416
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: boinc-3
+  namespace: boinc
+spec:
+  type: LoadBalancer
+  selector:
+    statefulset.kubernetes.io/pod-name: boinc-3
+  ports:
+  - protocol: TCP
+    port: 31416
+    targetPort: 31416
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: boinc
+  namespace: boinc
+  labels:
+    app: boinc
+spec:
+  selector:
+    matchLabels:
+      app: boinc
+  serviceName: boinc
+  replicas: 4
+  template:
+    metadata:
+      name: boinc
+      namespace: boinc
+      labels:
+        app: boinc
+    spec:
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: DoNotSchedule
+          labelSelector:
+            matchLabels:
+              app: boinc
+      containers:
+        - name: boinc
+          image: boinc/client:arm64v8
+          imagePullPolicy: Always
+          env:
+          - name: TZ
+            value: "America/Phoenix"
+          - name: BOINC_GUI_RPC_PASSWORD
+            value: "SET_API_PASSWORD_HERE"
+          - name: BOINC_CMD_LINE_OPTIONS
+            value: "--allow_remote_gui_rpc"
+          volumeMounts:
+            - mountPath: /var/lib/boinc
+              name: boinc-data
+          ports:
+          - containerPort: 31416
+            name: manager
+            protocol: TCP
+  volumeClaimTemplates:
+  - metadata:
+      name: boinc-data
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      storageClassName: "longhorn"
+      resources:
+        requests:
+          storage: 50Gi # Each pod gets a 1Gi volume
